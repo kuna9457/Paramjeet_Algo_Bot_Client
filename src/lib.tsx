@@ -1,11 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 export type Any = any
 export class ApiError extends Error { constructor(public code: number, m: string) { super(m) } }
+// VITE_API_URL = backend address (empty = same address as this page)
+const BASE = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '')
+const KEY = 'nexus_token'
+const token = { get: () => { try { return sessionStorage.getItem(KEY) || '' } catch { return '' } }, set: (t: string) => { try { t ? sessionStorage.setItem(KEY, t) : sessionStorage.removeItem(KEY) } catch { /* private mode */ } } }
 export async function api(path: string, method = 'GET', body?: Any): Promise<Any> {
   let r: Response
   try {
-    r = await fetch('/api' + path, { method, credentials: 'same-origin',
-      headers: { 'X-Requested-With': 'nexus', ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
+    r = await fetch(BASE + '/api' + path, { method, credentials: 'same-origin',
+      headers: { 'X-Requested-With': 'nexus', ...(BASE && token.get() ? { Authorization: 'Bearer ' + token.get() } : {}), ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
       body: body !== undefined ? JSON.stringify(body) : undefined })
   } catch { throw new ApiError(0, 'Cannot reach the server') }
   const d = await r.json().catch(() => null)
@@ -13,6 +17,8 @@ export async function api(path: string, method = 'GET', body?: Any): Promise<Any
     if (r.status === 401 && path !== '/login') window.dispatchEvent(new Event('logged-out'))
     throw new ApiError(r.status, typeof d?.detail === 'string' ? d.detail : `Server error ${r.status}`)
   }
+  if (path === '/login') token.set(d?.token || '')
+  if (path === '/logout') token.set('')
   return d
 }
 export function usePoll(path: string | null, ms = 0) {

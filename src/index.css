@@ -1,0 +1,10 @@
+@import "tailwindcss";
+@theme { --color-bg:#0a0d14; --color-panel:#111726; --color-line:#1f2940; --color-mut:#8a97b0; --color-up:#22b455; --color-down:#f0525f; --color-amb:#f5a524; --color-acc:#3b82f6; --color-sel:#17264a; --font-sans:"Segoe UI",Inter,system-ui,sans-serif; }
+html{color-scheme:dark} body{background:var(--color-bg);color:#e8edf7;margin:0}
+@layer components{
+ .btn{@apply inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-[#182136] px-4 py-2 text-sm font-semibold cursor-pointer hover:bg-[#202c48] disabled:opacity-40 disabled:cursor-not-allowed;}
+ .btn-red{@apply border-[#b42424] bg-[#7f1d1d] hover:bg-[#991b1b];}
+ .btn-blue{@apply border-acc bg-[#1d4ed8] hover:bg-[#2563eb];}
+ .inp{@apply w-full rounded-lg border border-line bg-[#0c111d] px-3 py-2 text-sm outline-none focus:border-acc;}
+}
+button:focus-visible,a:focus-visible{outline:2px solid var(--color-acc);outline-offset:2px}

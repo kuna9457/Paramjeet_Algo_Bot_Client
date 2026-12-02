@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Any, api, useMe, useOver, usePoll } from '../lib'
 import { Confirm, Err, Head, Ok, Panel } from '../ui'
-const HIDE: Any = { atm: ['sell_strike_rule', 'sell_min_premium', 'sell_max_premium', 'buy_strike_rule', 'hedge_diff_min', 'hedge_diff_max'], band: ['sell_otm_points', 'hedge_otm_points', 'atm_sell_min_premium', 'atm_sell_max_premium', 'atm_sell_strike_rule', 'atm_buy_strike_rule'] }
+const HIDE: Any = { atm: ['sell_strike_rule', 'sell_min_premium', 'sell_max_premium', 'buy_strike_rule', 'hedge_diff_min', 'hedge_diff_max'], prem: ['sell_strike_rule', 'sell_min_premium', 'sell_max_premium', 'buy_strike_rule', 'hedge_diff_min', 'hedge_diff_max', 'sell_otm_points', 'hedge_otm_points'], band: ['sell_otm_points', 'hedge_otm_points', 'atm_sell_min_premium', 'atm_sell_max_premium', 'atm_sell_strike_rule', 'atm_buy_strike_rule'] }
 function Field({ it, v, set, dis, data, val }: Any) {
   const k = it.key
   if (k === 'hedge.expiry_mode') return <select className="inp" disabled={dis} value={v === 'fixed_date' ? 'fixed:' + val('hedge.expiry_date') : v} onChange={e => { const x = e.target.value; if (x.startsWith('fixed:')) { set(k, 'fixed_date'); set('hedge.expiry_date', x.slice(6)) } else set(k, x) }}>{Object.entries(data.expiry_modes).map(([a, b]: Any) => <option key={a} value={a}>{b}</option>)}{data.expiries.map((e: Any) => <option key={e.date} value={'fixed:' + e.date}>Exact date: {e.label}</option>)}{v === 'fixed_date' && !data.expiries.some((e: Any) => e.date === val('hedge.expiry_date')) && <option value={'fixed:' + val('hedge.expiry_date')}>Exact date: {val('hedge.expiry_date')} (not in broker list)</option>}</select>
@@ -16,7 +16,7 @@ export default function Settings() {
   if (!data) return <Err m={err} />
   const items: Any = Object.fromEntries(data.items.map((i: Any) => [i.key, i])), val = (k: string) => k in ch ? ch[k] : items[k]?.value
   const set = (k: string, v: Any) => setCh((c: Any) => { const n = { ...c, [k]: v }; if (JSON.stringify(v) === JSON.stringify(items[k]?.value) || String(v) === String(items[k]?.value ?? '')) delete n[k]; return n })
-  const n = Object.keys(ch).length, hidden = HIDE[val('hedge.strike_mode') === 'atm_offset' ? 'atm' : 'band']
+  const n = Object.keys(ch).length, hidden = HIDE[({ atm_offset: 'atm', atm_premium: 'prem' } as Any)[val('hedge.strike_mode')] || 'band']
   const list = data.items.filter((i: Any) => i.section === tab && i.key !== 'hedge.expiry_date' && !(tab === 'hedge' && hidden.includes(i.key.slice(6))) && !(/hedge\.m(in|ax)_days/.test(i.key) && val('hedge.expiry_mode') !== 'min_days'))
   const groups = [...new Set<string>(list.map((i: Any) => i.group))]
   const save = async () => { const r = await api('/settings', 'PUT', { changes: ch }); setCh({}); setBad(''); setMsg(r.saved.length ? 'Saved. Stop and start the bot to apply: ' + r.saved.join(', ') : 'Nothing changed'); await reload() }

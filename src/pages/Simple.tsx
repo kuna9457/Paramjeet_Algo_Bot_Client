@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Any, api, csv, dt, num, rs, tm, tone, useMe, useOver, usePoll } from '../lib'
 import { Err, Head, Ok, Panel, Table, Tag } from '../ui'
 import { LegTable, OpenTable } from '../parts'
@@ -25,17 +25,40 @@ export function Positions() {
     {br.map(([n, x]: Any) => <div key={n} className="mb-6 space-y-6"><Err m={x.error && `${n}: ${x.error}`} /><Panel title={`${n} positions`}><Table rows={x.positions} empty="No positions" cols={[{ h: 'Symbol', f: r => r.symbol }, { h: 'Qty', num: true, f: r => r.qty }, { h: 'Avg', num: true, f: r => num(r.avg) }, { h: 'LTP', num: true, f: r => num(r.ltp) }, { h: 'P&L', num: true, f: r => <span className={tone(r.pnl)}>{rs(r.pnl, 2)}</span> }]} /></Panel>
       <Panel title={`${n} orders`}><Table rows={[...(x.orders || [])].sort((a, b) => b.time.localeCompare(a.time))} empty="No orders" cols={[{ h: 'Time', f: r => dt(r.time) + ':' + String(r.time).slice(17, 19) }, { h: 'By', f: r => <Tag v={r.by} /> }, { h: 'Side', f: r => <Tag v={r.side} /> }, { h: 'Symbol', f: r => r.symbol }, { h: 'Qty', num: true, f: r => r.qty }, { h: 'Filled', num: true, f: r => r.filled }, { h: 'Avg', num: true, f: r => num(r.avg) }, { h: 'Status', f: r => r.status }, { h: 'Message', f: r => r.message }]} /></Panel></div>)}</>
 }
+const FIELD: Any = { UPSTOX_API_KEY: 'API key', UPSTOX_API_SECRET: 'API secret', UPSTOX_REDIRECT_URI: 'Redirect URL', KITE_API_KEY: 'API key', KITE_API_SECRET: 'API secret' }
 export function BrokerPage() {
-  const { data, err, reload } = usePoll('/brokers', 15000), me = useMe(), [url, setUrl] = useState<Any>({}), [msg, setMsg] = useState(''), [bad, setBad] = useState(''), [busy, setBusy] = useState('')
+  const { data, err, reload } = usePoll('/brokers', 15000), me = useMe(), admin = me.role === 'admin'
+  const [url, setUrl] = useState<Any>({}), [keys, setKeys] = useState<Any>({}), [msg, setMsg] = useState(''), [bad, setBad] = useState(''), [busy, setBusy] = useState('')
   const run = async (k: string, f: () => Promise<string>) => { setBusy(k); setMsg(''); setBad(''); try { setMsg(await f()); reload() } catch (e: Any) { setBad(e.message) } finally { setBusy('') } }
-  return <><Head title="Broker" sub="Log in every trading morning before 9:15. API keys are changed on the server only." /><Err m={err || bad} /><Ok m={msg} />
+  const done = useRef(false)
+  useEffect(() => {   // the broker sends the browser back here with ?code= (Upstox) or ?request_token= (Zerodha)
+    const q = new URLSearchParams(window.location.search), code = q.get('code'), rt = q.get('request_token')
+    if (done.current || !admin || !(code || rt)) return
+    done.current = true
+    window.history.replaceState(null, '', window.location.pathname)          // codes work only once
+    const name = code ? 'upstox' : 'zerodha'
+    run(name, async () => { await api(`/brokers/${name}/token`, 'POST', { url: code || rt }); return `${name} logged in. Token saved for today ✅` })
+  }, [admin])
+  const here = `${window.location.origin}/broker`
+  return <><Head title="Broker" sub="Log in every trading morning before 9:15." /><Err m={err || bad} /><Ok m={msg} />
     <div className="grid gap-6 lg:grid-cols-2">{(data || []).map((b: Any) => <Panel key={b.name} title={<span className="capitalize">{b.name}</span>} right={<span className={b.ok ? 'text-up' : 'text-down'}>● {b.text}</span>}>
       <p className="mb-4 text-sm text-mut">{b.enabled ? `Enabled for trading · ${b.lots ?? 1} lot(s)` : 'Not enabled'}{b.data_source && ' · data source'}</p>
-      {!b.configured ? <p className="text-sm text-amb">API keys are not set on the server.</p> : me.control ? <div className="space-y-3 text-sm">
-        <p>1. {b.login_url ? <a className="btn" href={b.login_url} target="_blank" rel="noreferrer">Open {b.name} login</a> : 'Login link unavailable'}</p>
-        <label className="block">2. Paste the address of the page you land on<input className="inp mt-1" value={url[b.name] || ''} onChange={e => setUrl({ ...url, [b.name]: e.target.value })} placeholder="https://…?code=…" /></label>
-        <p className="text-mut">If you land on the old dashboard and it says the token is saved, you are already done.</p>
-        <div className="flex gap-3"><button className="btn btn-blue" disabled={!url[b.name] || !!busy} onClick={() => run(b.name, async () => { await api(`/brokers/${b.name}/token`, 'POST', { url: url[b.name] }); setUrl({}); return `${b.name} token saved for today` })}>Save token</button><button className="btn" disabled={!!busy} onClick={() => run(b.name + 't', async () => (await api(`/brokers/${b.name}/test`, 'POST')).text)}>Test connection</button></div></div> : <p className="text-sm text-mut">Broker login is available to the admin on the server.</p>}
+      {!admin ? <p className="text-sm text-mut">Broker login is for the admin login only.</p> : <div className="space-y-5 text-sm">
+        <div><h3 className="mb-2 font-semibold">Daily login</h3>
+          {!b.configured ? <p className="text-amb">Save the API keys below first.</p> : <>
+            <a className={`btn btn-blue ${busy ? 'pointer-events-none opacity-40' : ''}`} href={b.login_url}>🔐 Authenticate {b.name}</a>
+            <p className="mt-2 text-mut">{b.name === 'upstox' && b.keys.UPSTOX_REDIRECT_URI?.hint === here ? 'You come back here and the token is saved automatically.' : 'After login, if you do not come back to this page, copy the address of the page you land on and paste it here:'}</p>
+            {!(b.name === 'upstox' && b.keys.UPSTOX_REDIRECT_URI?.hint === here) && <div className="mt-2 flex gap-2"><input className="inp" value={url[b.name] || ''} onChange={e => setUrl({ ...url, [b.name]: e.target.value })} placeholder="https://…?code=…" /><button className="btn" disabled={!url[b.name] || !!busy} onClick={() => run(b.name, async () => { await api(`/brokers/${b.name}/token`, 'POST', { url: url[b.name] }); setUrl({}); return `${b.name} token saved for today ✅` })}>Save</button></div>}
+            <button className="btn mt-3" disabled={!!busy} onClick={() => run(b.name + 't', async () => (await api(`/brokers/${b.name}/test`, 'POST')).text)}>{busy === b.name + 't' ? 'Testing…' : 'Test connection'}</button></>}
+        </div>
+        <form className="border-t border-line pt-4" onSubmit={e => { e.preventDefault(); const v = keys[b.name] || {}; run(b.name + 'k', async () => { const r = await api(`/brokers/${b.name}/keys`, 'PUT', { values: v }); setKeys({ ...keys, [b.name]: {} }); return `Saved ${r.saved.length} value(s). ${r.note}` }) }}>
+          <h3 className="mb-1 font-semibold">API keys</h3><p className="mb-3 text-mut">Saved on the server. Leave a box empty to keep the saved value.</p>
+          {Object.entries(b.keys).map(([f, s]: Any) => <label key={f} className="mb-3 block">{FIELD[f]} <span className="text-mut">{s.set ? `(saved: ${s.hint})` : '(not set)'}</span>
+            <input className="inp mt-1" type={f.includes('SECRET') ? 'password' : 'text'} autoComplete="off" value={keys[b.name]?.[f] || ''} placeholder={f.includes('REDIRECT') ? here : s.set ? 'enter a new value to replace' : ''} onChange={e => setKeys({ ...keys, [b.name]: { ...(keys[b.name] || {}), [f]: e.target.value } })} /></label>)}
+          {b.name === 'upstox' && <p className="mb-3 text-xs text-mut">The redirect URL must be exactly the same in your Upstox app. To log in from this page, use <b>{here}</b>.</p>}
+          <button className="btn btn-blue" disabled={!!busy || !Object.values(keys[b.name] || {}).some((x: Any) => x?.trim())}>{busy === b.name + 'k' ? 'Saving…' : 'Save keys'}</button>
+        </form>
+      </div>}
     </Panel>)}</div></>
 }
 export function Logs() {

@@ -22,12 +22,8 @@ export default function Dashboard() {
     </Head>
     <Err m={err} />
     {b.running && <div role="status" className={`mb-4 flex flex-wrap items-center gap-x-6 gap-y-1 rounded-lg border px-4 py-2 text-sm ${a.ok ? 'border-green-900 bg-green-950/40' : a.live ? 'border-red-900 bg-red-950/50' : 'border-line bg-panel'}`}>
-      <b className={a.ok ? 'text-up' : a.live ? 'text-down' : 'text-mut'}>{a.ok ? '📡 LIVE: data flowing' : a.live ? '⚠ NO FRESH DATA' : d.market_open ? `Bot state: ${b.state}` : 'Market closed: bot idle'}</b>
-      <span className="text-mut">Last tick <b className="text-white">{ago(a.tick)}</b>{b.ltp_at && ` (${tm(b.ltp_at)})`}</span>
-      <span className="text-mut">Newest 1m candle <b className="text-white">{b.last_candle_at ? tm(b.last_candle_at).slice(0, 5) : '—'}</b></span>
-      <span className="text-mut">Last 5m bar processed <b className="text-white">{b.last_bar ? tm(b.last_bar).slice(0, 5) : '—'}</b></span>
-      <span className="text-mut">Bot heartbeat <b className="text-white">{ago(a.beat)}</b></span>
-      <span className="text-mut">via {b.data_source || d.data_source}</span></div>}
+      <b className={a.ok ? 'text-up' : a.live ? 'text-down' : 'text-mut'}>{a.ok ? '📡 LIVE' : a.live ? '⚠ NO FRESH DATA' : 'Idle'}</b>
+      <span className="text-mut">Last tick <b className="text-white">{ago(a.tick)}</b>{b.ltp_at && ` (${tm(b.ltp_at)})`}</span></div>}
     {b.running && b.state === 'WAITING_LOGIN' && <Err m={`Waiting for broker login: ${b.msg || ''} — open the Broker page.`} />}
     {b.running && b.data_err && <Err m={`Market data problem: ${b.data_err}`} />}
     {d.open.some((c: Any) => ['CHECK_BROKER', 'CLOSE_FAILED'].includes(c.status)) && <Err m="🚨 A trade needs attention: check the positions in your broker app now." />}

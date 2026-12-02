@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
 import { Activity, BarChart3, FlaskConical, History as HistoryIcon, LayoutDashboard, LogOut, Menu, Plug, ScrollText, Search, Settings as Cog, Wallet } from 'lucide-react'
-import { Any, api, Me, num, Over, usePoll } from './lib'
+import { Any, ago, api, Me, num, Over, useAges, usePoll } from './lib'
 import { Err } from './ui'
 import Dashboard from './pages/Dashboard'
 import { BrokerPage, Logs, Positions, Scanner, Signals } from './pages/Simple'
@@ -21,16 +21,17 @@ function Login({ onIn }: { onIn: () => void }) {
     <button className="btn btn-blue mt-5 w-full" disabled={busy || !pw}>{busy ? 'Logging in…' : 'Log in'}</button></form></div>
 }
 function TopBar({ d, err, me }: Any) {
-  const b = d?.bot || {}
+  const b = d?.bot || {}, a = useAges()
   const I = ({ k, v, c = '' }: Any) => <span className="whitespace-nowrap text-mut">{k}: <b className={c || 'text-white'}>{v}</b></span>
   const stale = b.running && d?.market_open && (b.age ?? 99) > 20
   return <div className="flex min-h-10 flex-wrap items-center gap-x-6 gap-y-1 border-b border-line px-5 py-2 text-sm">
     <span className="flex items-center gap-2"><i className={`h-2.5 w-2.5 rounded-full ${err ? 'bg-down' : 'bg-up'}`} />{err ? 'OFFLINE' : 'CONNECTED'}</span>
     {d && <><I k="Market" v={d.market_open ? 'OPEN' : 'CLOSED'} c={d.market_open ? 'text-up' : 'text-mut'} />
       <I k="Mode" v={(b.running ? b.mode : '—')?.toUpperCase()} c={b.running && b.mode === 'live' ? 'text-down' : 'text-amb'} />
-      <I k="Data" v={d.data_source} /><I k="NIFTY" v={b.ltp ? num(b.ltp) : '—'} /><I k="Bot" v={b.state} c={b.running ? 'text-up' : 'text-down'} />
+      <I k="Data" v={d.data_source} /><I k="NIFTY" v={b.ltp ? num(b.ltp) : '—'} />
+      {b.running && <span className="flex items-center gap-2 whitespace-nowrap text-mut"><i className={`h-2.5 w-2.5 rounded-full ${a.ok ? 'animate-pulse bg-up' : a.live ? 'bg-down' : 'bg-mut'}`} />Last tick: <b className={a.ok ? 'text-up' : a.live ? 'text-down' : 'text-white'}>{ago(a.tick)}</b></span>}<I k="Bot" v={b.state} c={b.running ? 'text-up' : 'text-down'} />
       {Object.entries(d.brokers).filter(([, x]: Any) => x.enabled).map(([n, x]: Any) => <I key={n} k={n} v={x.text} c={x.ok ? 'text-up' : 'text-down'} />)}
-      {d.storage === 'mongo-offline' && <span className="text-amb">⚠ MongoDB offline</span>}{stale && <span className="text-down">⚠ status is {Math.round(b.age)}s old</span>}
+      {d.storage === 'mongo-offline' && <span className="text-amb">⚠ MongoDB offline</span>}{stale && <span className="text-down">⚠ bot status is {Math.round(b.age)}s old</span>}
       {b.kill && <b className="text-down">⛔ KILL SWITCH ON</b>}</>}
     {me.demo && <b className="text-amb">DEMO DATA</b>}{!me.control && <span className="text-mut">{me.role === 'viewer' ? 'View only' : 'Controls off here'}</span>}
   </div>

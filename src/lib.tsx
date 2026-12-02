@@ -40,8 +40,18 @@ export function usePoll(path: string | null, ms = 0) {
 }
 export const Me = createContext<{ role: string; control: boolean; demo: boolean }>({ role: '', control: false, demo: false })
 export const useMe = () => useContext(Me)
-export const Over = createContext<{ data: Any; err: string; reload: () => void }>({ data: null, err: '', reload: () => {} })
+export const Over = createContext<{ data: Any; err: string; at: number; reload: () => void }>({ data: null, err: '', at: 0, reload: () => {} })
 export const useOver = () => useContext(Over)
+/** Seconds since the bot last got data, counting up every second between refreshes. */
+export function useAges() {
+  const { data, at } = useOver(), [, tick] = useState(0)
+  useEffect(() => { const t = setInterval(() => tick(x => x + 1), 1000); return () => clearInterval(t) }, [])
+  const b = data?.bot || {}, gone = at ? (Date.now() - at) / 1000 : 0
+  const add = (v: Any) => v === null || v === undefined ? null : Math.max(0, v + gone)
+  const tickAge = add(b.tick_age), live = !!(b.running && data?.market_open && b.state === 'RUNNING')
+  return { tick: tickAge, candle: add(b.candle_age), beat: add(b.age), live, ok: live && tickAge !== null && tickAge < 20 }
+}
+export const ago = (s: Any) => s === null || s === undefined ? '—' : s < 90 ? `${Math.round(s)}s ago` : s < 5400 ? `${Math.round(s / 60)}m ago` : `${Math.round(s / 3600)}h ago`
 export const num = (v: Any, d = 2) => v === null || v === undefined || v === '' || isNaN(v) ? '—' : Number(v).toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d })
 export const rs = (v: Any, d = 0) => v === null || v === undefined ? '—' : (v < 0 ? '-₹' : '₹') + num(Math.abs(v), d)
 export const tone = (v: Any) => v > 0 ? 'text-up' : v < 0 ? 'text-down' : 'text-mut'

@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { Play, ShieldAlert, Square } from 'lucide-react'
 import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { Any, api, dt, num, rs, tm, tone, useMe, useOver, usePoll } from '../lib'
+import { Any, ago, api, dt, num, rs, tm, tone, useAges, useMe, useOver, usePoll } from '../lib'
 import { Confirm, Err, Head, Panel, Stat, Table, Tag } from '../ui'
 import { OpenTable, tradeCols } from '../parts'
 export default function Dashboard() {
   const { data: d, err, reload } = useOver(), me = useMe(), [dlg, setDlg] = useState('')
-  const log = usePoll('/logs?important=true&lines=60', 8000)
+  const log = usePoll('/logs?important=true&lines=60', 8000), a = useAges()
   if (!d) return <><Err m={err} /><p className="text-mut">Loading…</p></>
   const b = d.bot, p = d.pnl, day = p.realized + p.open, pos = b.position || {}, on = me.control
   const en = Object.entries(d.brokers).filter(([, x]: Any) => x.enabled).map(([n]) => n)
@@ -21,6 +21,13 @@ export default function Dashboard() {
       <button className="btn btn-red" disabled={!on} onClick={() => setDlg(b.kill ? 'unkill' : 'kill')}><ShieldAlert size={16} />{b.kill ? 'Clear kill switch' : 'Kill switch'}</button>
     </Head>
     <Err m={err} />
+    {b.running && <div role="status" className={`mb-4 flex flex-wrap items-center gap-x-6 gap-y-1 rounded-lg border px-4 py-2 text-sm ${a.ok ? 'border-green-900 bg-green-950/40' : a.live ? 'border-red-900 bg-red-950/50' : 'border-line bg-panel'}`}>
+      <b className={a.ok ? 'text-up' : a.live ? 'text-down' : 'text-mut'}>{a.ok ? '📡 LIVE: data flowing' : a.live ? '⚠ NO FRESH DATA' : d.market_open ? `Bot state: ${b.state}` : 'Market closed: bot idle'}</b>
+      <span className="text-mut">Last tick <b className="text-white">{ago(a.tick)}</b>{b.ltp_at && ` (${tm(b.ltp_at)})`}</span>
+      <span className="text-mut">Newest 1m candle <b className="text-white">{b.last_candle_at ? tm(b.last_candle_at).slice(0, 5) : '—'}</b></span>
+      <span className="text-mut">Last 5m bar processed <b className="text-white">{b.last_bar ? tm(b.last_bar).slice(0, 5) : '—'}</b></span>
+      <span className="text-mut">Bot heartbeat <b className="text-white">{ago(a.beat)}</b></span>
+      <span className="text-mut">via {b.data_source || d.data_source}</span></div>}
     {b.running && b.state === 'WAITING_LOGIN' && <Err m={`Waiting for broker login: ${b.msg || ''} — open the Broker page.`} />}
     {b.running && b.data_err && <Err m={`Market data problem: ${b.data_err}`} />}
     {d.open.some((c: Any) => ['CHECK_BROKER', 'CLOSE_FAILED'].includes(c.status)) && <Err m="🚨 A trade needs attention: check the positions in your broker app now." />}

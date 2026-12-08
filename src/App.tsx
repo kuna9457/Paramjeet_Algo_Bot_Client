@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
-import { Activity, BarChart3, FlaskConical, History as HistoryIcon, LayoutDashboard, LogOut, Menu, Plug, ScrollText, Search, Settings as Cog, Wallet } from 'lucide-react'
+import { Activity, BarChart3, FlaskConical, History as HistoryIcon, Layers, LayoutDashboard, LogOut, Menu, Plug, ScrollText, Search, Settings as Cog, Wallet } from 'lucide-react'
 import { Any, ago, api, Me, num, Over, useAges, usePoll } from './lib'
 import { Err } from './ui'
 import Dashboard from './pages/Dashboard'
@@ -9,7 +9,8 @@ const Charts = lazy(() => import('./pages/Charts'))
 const History = lazy(() => import('./pages/History'))
 const Backtest = lazy(() => import('./pages/Backtest'))
 const Settings = lazy(() => import('./pages/Settings'))
-const NAV: Any[] = [['/', 'Dashboard', LayoutDashboard], ['/signals', 'Signals', Activity], ['/scanner', 'Option Scanner', Search], ['/charts', 'Charts', BarChart3], ['/positions', 'Positions & Orders', Wallet], ['/history', 'Trade History', HistoryIcon], ['/backtest', 'Backtest', FlaskConical], ['/broker', 'Broker', Plug], ['/settings', 'Settings', Cog], ['/logs', 'Logs', ScrollText]]
+const Strategies = lazy(() => import('./pages/Strategies'))
+const NAV: Any[] = [['/', 'Dashboard', LayoutDashboard], ['/strategies', 'Strategies', Layers], ['/signals', 'Signals', Activity], ['/scanner', 'Option Scanner', Search], ['/charts', 'Charts', BarChart3], ['/positions', 'Positions & Orders', Wallet], ['/history', 'Trade History', HistoryIcon], ['/backtest', 'Backtest', FlaskConical], ['/broker', 'Broker', Plug], ['/settings', 'Settings', Cog], ['/logs', 'Logs', ScrollText]]
 const Logo = () => <img src="/icon.svg" alt="" className="h-10 w-10" />
 
 function Login({ onIn }: { onIn: () => void }) {
@@ -48,7 +49,7 @@ function Shell({ me, onOut }: Any) {
     <div className="flex min-w-0 flex-1 flex-col">
       <div className="flex items-start bg-bg lg:sticky lg:top-0 lg:z-20"><button aria-label="Menu" className="p-3 lg:hidden" onClick={() => setMenu(true)}><Menu size={20} /></button><div className="min-w-0 flex-1"><TopBar d={over.data} err={over.err} me={me} /></div></div>
       <main className="flex-1 p-4 sm:p-7"><Suspense fallback={<p className="text-mut">Loading…</p>}><Routes>
-        <Route path="/" element={<Dashboard />} /><Route path="/signals" element={<Signals />} /><Route path="/scanner" element={<Scanner />} /><Route path="/charts" element={<Charts />} /><Route path="/positions" element={<Positions />} /><Route path="/history" element={<History />} /><Route path="/backtest" element={<Backtest />} /><Route path="/broker" element={<BrokerPage />} /><Route path="/settings" element={<Settings />} /><Route path="/logs" element={<Logs />} /><Route path="*" element={<Navigate to="/" />} />
+        <Route path="/" element={<Dashboard />} /><Route path="/strategies" element={<Strategies />} /><Route path="/signals" element={<Signals />} /><Route path="/scanner" element={<Scanner />} /><Route path="/charts" element={<Charts />} /><Route path="/positions" element={<Positions />} /><Route path="/history" element={<History />} /><Route path="/backtest" element={<Backtest />} /><Route path="/broker" element={<BrokerPage />} /><Route path="/settings" element={<Settings />} /><Route path="/logs" element={<Logs />} /><Route path="*" element={<Navigate to="/" />} />
       </Routes></Suspense></main>
       <footer className="border-t border-line p-4 text-center text-sm text-mut">© 2026 <b className="text-white">WelthWest</b> · WelthWest Algo. Trading involves risk.</footer>
     </div></div></Over.Provider></Me.Provider>

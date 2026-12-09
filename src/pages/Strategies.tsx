@@ -7,7 +7,7 @@ import { OpenTable, total } from '../parts'
 const ABOUT: Any = {
   nexus: 'SMC engine on NIFTY 5m · ATR SL · break-even at TP1 · premium-based option pair (Options hedge settings)',
   v5: 'NIFTY 30m 10/30 EMA trend · crossover or pullback breakout · sells the spread at candle close · half booked at TP1, rest at cost / 9 EMA / reversal',
-  sixm: 'Charts one six-monthly option (150m) · sells on a break of the previous low after close ≤ 50 EMA and RSI < its SMA · far OTM hedge · TP1 12% then break-even',
+  sixm: 'Charts a six-monthly ITM CE and PE (150m) side by side, each traded on its own signal · sells on a break of the previous low after close ≤ 50 EMA and RSI < its SMA · far OTM hedge · TP1 12% then break-even',
 }
 
 function Position({ s }: Any) {
@@ -18,9 +18,13 @@ function Position({ s }: Any) {
     return <div className="grid grid-cols-2 gap-3 text-sm md:grid-cols-4">{[['Side', p.dir === 1 ? 'BULL · sell PE' : 'BEAR · sell CE'], ['Entry (NIFTY)', num(p.entry)], ['Stop', num(p.sl) + (p.tp1_hit ? ' (cost)' : '')], ['TP1', num(p.target) + (p.tp1_hit ? ' ✓' : '')], ['Lots', p.lots], ['Sold', `${pl.sell_strike} ${pl.opt_type}`], ['Hedge', `${pl.buy_strike} ${pl.opt_type}`], ['Since', dt(p.entry_time)]].map(([k, v]) => <div key={k}><div className="text-mut">{k}</div><div className="font-mono font-semibold">{v}</div></div>)}</div>
   }
   if (s.key === 'sixm') {
-    const k = s.bot.contract || {}
-    return <div className="grid grid-cols-2 gap-3 text-sm md:grid-cols-4">{[['Chart', s.bot.chart_symbol || '—'], ['Hedge', k.buy_strike ? `${k.buy_strike} ${k.opt_type}` : '—'], ['Option price', num(s.bot.ltp)], ['Short lots', p.lots ?? 0],
-      [p.lots ? 'Entry' : 'Entry stop', num(p.lots ? p.entry : p.entry_stop)], ['Stop', num(p.sl) + (p.tp1_hit ? ' (BE)' : '')], ['TP1', p.tp1_hit ? 'done ✓' : num(p.tp1)], ['EMA exit at next open', p.close_next_open ? 'YES' : 'no']].map(([a, v]) => <div key={a}><div className="text-mut">{a}</div><div className="font-mono font-semibold">{v}</div></div>)}</div>
+    const sides: Any = s.bot.sides || { [(s.bot.contract || {}).opt_type || '']: { position: p, contract: s.bot.contract, chart_symbol: s.bot.chart_symbol, ltp: s.bot.ltp } }
+    return <div className="grid gap-4 md:grid-cols-2">{Object.entries(sides).map(([ot, d]: Any) => {
+      const q = d.position || {}, k = d.contract || {}
+      return <div key={ot} className="rounded-lg border border-line p-3"><div className="mb-2 text-sm font-semibold">{ot} side {k.note && <span className="text-xs text-mut">· {k.note}</span>}</div>
+        <div className="grid grid-cols-2 gap-3 text-sm">{[['Chart', d.chart_symbol || '—'], ['Hedge', k.buy_strike ? `${k.buy_strike} ${k.opt_type}` : '—'], ['Option price', num(d.ltp)], ['Short lots', q.lots ?? 0],
+          [q.lots ? 'Entry' : 'Entry stop', num(q.lots ? q.entry : q.entry_stop)], ['Stop', num(q.sl) + (q.tp1_hit ? ' (BE)' : '')], ['TP1', q.tp1_hit ? 'done ✓' : num(q.tp1)], ['EMA exit at next open', q.close_next_open ? 'YES' : 'no']].map(([a, v]) => <div key={a}><div className="text-mut">{a}</div><div className="font-mono font-semibold">{v}</div></div>)}</div></div>
+    })}</div>
   }
   if (!p.dir) return <p className="text-sm text-mut">Flat</p>
   return <div className="grid grid-cols-2 gap-3 text-sm md:grid-cols-5">{[['Side', p.dir === 1 ? 'BUY' : 'SELL'], ['Trigger', p.trigger], ['Entry', num(p.entry)], ['Stop', num(p.sl)], ['Target', num(p.target)]].map(([a, v]) => <div key={a}><div className="text-mut">{a}</div><div className="font-mono font-semibold">{v}</div></div>)}</div>

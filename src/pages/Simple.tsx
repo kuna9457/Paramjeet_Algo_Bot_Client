@@ -59,7 +59,34 @@ export function BrokerPage() {
           <button className="btn btn-blue" disabled={!!busy || !Object.values(keys[b.name] || {}).some((x: Any) => x?.trim())}>{busy === b.name + 'k' ? 'Saving…' : 'Save keys'}</button>
         </form>
       </div>}
-    </Panel>)}</div></>
+    </Panel>)}</div>
+    {admin && <StrategySetup />}</>
+}
+function StrategySetup() {
+  const { data, err, reload } = usePoll('/strategy-setup', 30000)
+  const [form, setForm] = useState<Any>({}), [msg, setMsg] = useState(''), [bad, setBad] = useState(''), [busy, setBusy] = useState('')
+  const run = async (k: string, f: () => Promise<string>) => { setBusy(k); setMsg(''); setBad(''); try { setMsg(await f()); reload() } catch (e: Any) { setBad(e.message) } finally { setBusy('') } }
+  if (!data) return null                                     // hidden until the server has this feature
+  return <><h2 className="mb-1 mt-8 text-lg font-semibold">Broker and Telegram for each strategy</h2>
+    <p className="mb-4 text-sm text-mut">Changes apply after that strategy is stopped and started. Each ticked broker needs its daily login.</p>
+    <Err m={err || bad} /><Ok m={msg} />
+    <div className="grid gap-6 lg:grid-cols-3">{(data || []).map((s: Any) => {
+      const f = form[s.key] || {}, put = (v: Any) => setForm({ ...form, [s.key]: { ...f, ...v } }), picked: string[] = f.brokers ?? s.brokers
+      const save = (extra: Any, done: string) => run(s.key, async () => { await api(`/strategy-setup/${s.key}`, 'PUT', extra); setForm({ ...form, [s.key]: {} }); return `${s.label}: ${done}` })
+      return <Panel key={s.key} title={s.label}><div className="space-y-4 text-sm">
+        <div><h3 className="mb-2 font-semibold">Orders go to</h3>
+          <div className="flex gap-4">{['upstox', 'zerodha'].map(b => <label key={b} className="flex items-center gap-2 capitalize"><input type="checkbox" checked={picked.includes(b)} onChange={e => put({ brokers: e.target.checked ? [...picked, b] : picked.filter(x => x !== b) })} />{b}</label>)}</div>
+          <p className="mt-1 text-xs text-mut">{picked.length ? `New trades: ${picked.join(' + ')}` : `Nothing ticked: every enabled broker${s.brokers.length ? '' : ` (${s.uses.join(', ')})`}`}</p></div>
+        <div className="space-y-2"><h3 className="font-semibold">Telegram bot <span className="font-normal text-mut">{s.telegram.own ? '(own bot)' : '(common bot)'}</span></h3>
+          <input className="inp" type="password" autoComplete="off" value={f.token || ''} placeholder={s.telegram.token_set ? 'Token saved - enter a new one to replace' : 'Bot token from BotFather'} onChange={e => put({ token: e.target.value })} />
+          <input className="inp" autoComplete="off" value={f.chat_id || ''} placeholder={s.telegram.chat_id ? `Chat id saved: ${s.telegram.chat_id}` : 'Chat id'} onChange={e => put({ chat_id: e.target.value })} /></div>
+        <div className="flex flex-wrap gap-2">
+          <button className="btn btn-blue" disabled={!!busy || !(f.brokers || f.token?.trim() || f.chat_id?.trim())} onClick={() => save({ brokers: f.brokers ?? null, token: f.token || '', chat_id: f.chat_id || '' }, 'saved. Stop and start it to apply.')}>Save</button>
+          <button className="btn" disabled={!!busy} onClick={() => run(s.key + 't', async () => (await api(`/strategy-setup/${s.key}/test`, 'POST')).text)}>Send test</button>
+          {s.telegram.own && <button className="btn" disabled={!!busy} onClick={() => save({ use_common: true }, 'uses the common Telegram bot again.')}>Use common bot</button>}
+        </div>
+      </div></Panel>
+    })}</div></>
 }
 export function Logs() {
   const [file, setFile] = useState('bot'), [n, setN] = useState('300'), [q, setQ] = useState(''), [imp, setImp] = useState(false)

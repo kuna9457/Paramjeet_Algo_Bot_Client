@@ -4,6 +4,7 @@ import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Too
 import { Any, ago, api, dt, num, rs, tm, tone, useAges, useMe, useOver, usePoll } from '../lib'
 import { Confirm, Err, Head, Panel, Stat, Table, Tag } from '../ui'
 import { OpenTable, tradeCols } from '../parts'
+import SetupSummary from '../SetupSummary'
 export default function Dashboard() {
   const { data: d, err, reload } = useOver(), me = useMe(), [dlg, setDlg] = useState('')
   const log = usePoll('/logs?important=true&lines=60', 8000), a = useAges()
@@ -40,6 +41,7 @@ export default function Dashboard() {
       <Panel title="Open positions (live P&L)"><OpenTable d={d} /></Panel>
       <Panel title="Intraday P&L">{d.series.length > 1 ? <div className="h-64"><ResponsiveContainer><AreaChart data={d.series}><CartesianGrid stroke="#1f2940" vertical={false} /><XAxis dataKey="t" stroke="#8a97b0" fontSize={11} minTickGap={50} /><YAxis stroke="#8a97b0" fontSize={11} width={64} /><ReferenceLine y={0} stroke="#8a97b0" /><Tooltip contentStyle={{ background: '#111726', border: '1px solid #1f2940' }} formatter={(v: Any) => [rs(v, 2), 'P&L']} /><Area dataKey="v" stroke="#3b82f6" fill="#3b82f6" fillOpacity={.15} isAnimationActive={false} /></AreaChart></ResponsiveContainer></div> : <p className="py-16 text-center text-mut">Fills in while the market is open and the bot runs</p>}</Panel>
     </div>
+    <SetupSummary />
     <Panel className="mb-6" title={`Trades today (${d.today.length})`}><Table rows={d.today} cols={tradeCols} empty="No trades today" /></Panel>
     <Panel className="mb-6" title={`Signals today (${d.signals.length})`}><Table rows={d.signals} empty="No signals today" cols={[{ h: 'Time', f: r => tm(r.time) }, { h: 'Signal', f: r => <Tag v={r.signal} /> }, { h: 'Trigger', f: r => r.trigger }, { h: 'Nifty', num: true, f: r => num(r.Nifty) }, { h: 'Action', f: r => <Tag v={r.action} /> }, { h: 'SELL leg', f: r => r['SELL leg'] }, { h: 'BUY leg', f: r => r['BUY leg'] }, { h: 'Net premium', f: r => r['net premium'] }, { h: 'P&L', num: true, f: r => rs(r['P&L ₹']) }, { h: 'Reason', f: r => <span className="block max-w-md truncate" title={r['why / note']}>{r['why / note']}</span> }]} /></Panel>
     <Panel title="Activity log"><Err m={log.err} /><pre className="max-h-96 overflow-auto whitespace-pre-wrap break-words text-xs text-slate-300">{log.data?.lines?.join('\n') || 'No log lines yet'}</pre></Panel>
